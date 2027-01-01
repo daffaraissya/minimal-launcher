@@ -166,9 +166,24 @@ class Launcher(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Emergency unlocks left today, for all apps together. */
+    fun unlocksLeft(): Int {
+        val s = saved ?: return 0
+        return if (s.unlockDay == now.toLocalDate().toEpochDay()) (UNLOCKS_A_DAY - s.unlocksUsed).coerceAtLeast(0) else UNLOCKS_A_DAY
+    }
+
     fun unlockAndOpen(app: App) {
+        tick()
+        val left = unlocksLeft()
+        if (left == 0) return
         val time = System.currentTimeMillis()
-        update { s -> s.copy(unlockedUntil = s.unlockedUntil.filterValues { it > time } + (app.id to time + 5 * 60_000)) }
+        update { s ->
+            s.copy(
+                unlockedUntil = s.unlockedUntil.filterValues { it > time } + (app.id to time + 5 * 60_000),
+                unlockDay = now.toLocalDate().toEpochDay(),
+                unlocksUsed = UNLOCKS_A_DAY - left + 1,
+            )
+        }
         launchApp(app)
     }
 
@@ -347,6 +362,8 @@ class Launcher(application: Application) : AndroidViewModel(application) {
 
     companion object {
         const val FAILED = "Couldn't load"
+        const val UNLOCKS_A_DAY = 5
+        const val UNLOCK_WAIT = 30
         private const val FEEDS = "application/rss+xml, application/atom+xml, application/xml, text/html;q=0.8"
     }
 }

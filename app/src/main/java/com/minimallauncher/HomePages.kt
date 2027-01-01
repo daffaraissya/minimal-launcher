@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -237,7 +239,18 @@ fun GateScreen(vm: Launcher, s: Saved, gate: Gate) {
                 Spacer(Modifier.weight(1.2f))
                 Word("Go back", 24) { vm.closeGate() }
                 if (s.unlockAllowed) {
-                    Word(if (wait >= 0) "Unlocking in $wait" else "Emergency unlock for 5 minutes", 17, color = Gray) { if (wait < 0) wait = 10 }
+                    val left = vm.unlocksLeft()
+                    // The wait can outlast the screen timeout.
+                    val view = LocalView.current
+                    DisposableEffect(wait >= 0) {
+                        view.keepScreenOn = wait >= 0
+                        onDispose { view.keepScreenOn = false }
+                    }
+                    when {
+                        wait >= 0 -> Word("Unlocking in $wait. Tap to cancel.", 17, color = Gray) { wait = -1 }
+                        left > 0 -> Word("Emergency unlock, $left of ${Launcher.UNLOCKS_A_DAY} left today", 17, color = Gray) { wait = Launcher.UNLOCK_WAIT }
+                        else -> T("No emergency unlocks left today", 17, Modifier.padding(vertical = 14.dp), Gray)
+                    }
                 }
             }
             is Gate.Pause -> {

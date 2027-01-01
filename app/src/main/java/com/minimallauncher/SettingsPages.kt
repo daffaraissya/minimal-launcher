@@ -192,7 +192,7 @@ private fun SettingsScreen(vm: Launcher, s: Saved, screen: Screen, isDefault: Bo
             PickList(vm.apps, s.dock, 3) { dock -> vm.update { it.copy(dock = dock) } }
         }
         Screen.BLOCKED -> Page("Settings", "Blocked apps", back) {
-            Line("Emergency unlock", onOff(s.unlockAllowed)) { vm.update { it.copy(unlockAllowed = !it.unlockAllowed) } }
+            Line("Emergency unlock", if (s.unlockAllowed) "On, ${vm.unlocksLeft()} left today" else "Off") { vm.update { it.copy(unlockAllowed = !it.unlockAllowed) } }
             Spacer(Modifier.height(14.dp))
             RuleList(vm, s, show)
         }

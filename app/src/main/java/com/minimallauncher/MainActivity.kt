@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         unregisterReceiver(clock)
+        launcher.closeGate() // Leaving cancels a wait, so an app never opens by itself later.
         super.onStop()
     }
 

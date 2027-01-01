@@ -23,6 +23,9 @@ data class Saved(
     val distracting: Set<String> = emptySet(),
     val unlockAllowed: Boolean = true,
     val unlockedUntil: Map<String, Long> = emptyMap(),
+    /** Emergency unlocks used on [unlockDay], for all apps together. */
+    val unlockDay: Long = 0,
+    val unlocksUsed: Int = 0,
     val textSize: Int = 1,
     val centered: Boolean = false,
     val showClock: Boolean = true,
@@ -65,6 +68,8 @@ class Store(private val context: Context) {
         put("distracting", JSONArray(s.distracting.toList()))
         put("unlockAllowed", s.unlockAllowed)
         put("unlockedUntil", JSONObject().apply { s.unlockedUntil.forEach { (k, v) -> put(k, v) } })
+        put("unlockDay", s.unlockDay)
+        put("unlocksUsed", s.unlocksUsed)
         put("textSize", s.textSize)
         put("centered", s.centered)
         put("showClock", s.showClock)
@@ -96,6 +101,8 @@ class Store(private val context: Context) {
         distracting = o.optJSONArray("distracting").strings().toSet(),
         unlockAllowed = o.optBoolean("unlockAllowed", true),
         unlockedUntil = o.optJSONObject("unlockedUntil").entries { j, k -> j.getLong(k) },
+        unlockDay = o.optLong("unlockDay"),
+        unlocksUsed = o.optInt("unlocksUsed"),
         textSize = o.optInt("textSize", 1).coerceIn(0, 2),
         centered = o.optBoolean("centered"),
         showClock = o.optBoolean("showClock", true),
