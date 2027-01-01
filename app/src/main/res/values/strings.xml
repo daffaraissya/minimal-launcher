@@ -1,0 +1,3 @@
+<resources>
+    <string name="lock_description">Turns the screen off when you double tap Home. It cannot read your screen.</string>
+</resources>
