@@ -177,6 +177,9 @@ private fun SettingsScreen(vm: Launcher, s: Saved, screen: Screen, isDefault: Bo
                     Line("Clock format", if (s.clock24) "24h" else "12h") { vm.update { it.copy(clock24 = !it.clock24) } }
                     Spacer(Modifier.height(18.dp))
                     Line(if (isDefault) "Default home app" else "Set as default home", if (isDefault) "Yes" else "", onClick = askDefault)
+                    Line(if (vm.newVersion != null) "Get the update" else "Check for updates", vm.updateStatus) {
+                        if (vm.newVersion != null) vm.getUpdate() else vm.checkForUpdate(force = true)
+                    }
                 }
             }
         }

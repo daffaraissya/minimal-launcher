@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         }
         ContextCompat.registerReceiver(this, clock, ticks, ContextCompat.RECEIVER_NOT_EXPORTED)
         launcher.tick()
+        launcher.checkForUpdate()
     }
 
     override fun onResume() {

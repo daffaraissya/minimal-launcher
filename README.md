@@ -20,6 +20,10 @@ Blocking works for apps opened from this launcher. Apps opened from notification
 - No accessibility, SMS, notification, contacts, location or storage access. Favorite contacts are picked one at a time.
 - No accounts, ads, analytics or tracking. Your settings stay on your phone, apart from Android's own backup.
 
-Every push to `main` runs the tests, builds the APK and adds a release. It is signed with the key in the `SIGNING_KEY` repository secret. Without that secret, each build gets a throwaway key and can't update an earlier install.
+Every push to `main` runs the tests, builds the APK and adds a release. It is signed with the key in the `SIGNING_KEY` repository secret. Without that secret, the build still runs but nothing is released.
+
+## Updates
+
+The app looks for a newer release about twice a day and shows "Update ready" on Home. Tap it to download, then open the file and confirm. It installs over the old version and keeps your settings. This needs the repo to be public.
 
 The typeface is Hanken Grotesk, under the SIL Open Font License (`FONT-LICENSE.txt`).
