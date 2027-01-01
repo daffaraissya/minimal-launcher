@@ -81,7 +81,17 @@ def update():
     print('PASS install over:',adb('install','-r','/tmp/big.apk').strip()); home(); time.sleep(6); have('Phone'); have('Chrome'); shot('updated')
     if 'Update ready' in str(nodes()): raise Exception('still offers update')
     openSettings(); have('Up to date')
+def top(): return sh('dumpsys activity activities | grep -m1 topResumed')
+def emergency():
+    for i in range(5,0,-1):
+        tap('Chrome'); have(f'{i} of 5 left today'); tap('Emergency unlock',exact=False)
+        if i==5: shot('wait'); tap('Tap to cancel',exact=False); have('5 of 5 left'); tap('Emergency unlock',exact=False); time.sleep(3); home(); time.sleep(32); print('PASS left early:',top()); assert 'minimallauncher' in top(); tap('Chrome'); have('5 of 5 left'); tap('Emergency unlock',exact=False)
+        time.sleep(24); early=top(); time.sleep(12); late=top(); assert 'minimallauncher' in early and 'chrome' in late,(early,late); print('PASS opened after wait',i)
+        home()
+        if i==5: tap('Chrome'); time.sleep(2); assert 'chrome' in top(); print('PASS free reopen in 5 minutes'); home()
+        hold('Chrome'); tap('Always')
+    tap('Chrome'); have('No emergency unlocks left today'); shot('none'); home(); openSettings(); tap('Blocked apps'); have('0 left today'); shot('blockedlist'); home()
 def back(): sh('input keyevent 4'); have('Phone')
 def restart(): sh('am force-stop io.github.daffaraissya.minimallauncher'); home(); time.sleep(3); have('Phone'); shot('restart')
-for f in (setup,homepage,update,settings,pause,restart): step(f)
+for f in (setup,homepage,emergency,settings,pause,restart,back): step(f)
 print('PASS perms:',sh('dumpsys package io.github.daffaraissya.minimallauncher | grep -A6 "requested perm"').split());print('CRASHES:',sh('logcat -d -b crash')[:4000])
