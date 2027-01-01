@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
-        ContextCompat.registerReceiver(this, packages, changes, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, packages, changes, ContextCompat.RECEIVER_NOT_EXPORTED)
         setContent { Root(launcher, isDefault, ::askToBeDefault) }
     }
 
@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
-        ContextCompat.registerReceiver(this, clock, ticks, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, clock, ticks, ContextCompat.RECEIVER_NOT_EXPORTED)
         launcher.tick()
     }
 

@@ -8,25 +8,24 @@ val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
 
 android {
     namespace = "com.minimallauncher"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
-        applicationId = "com.minimallauncher"
+        applicationId = "io.github.daffaraissya.minimallauncher"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = build
         versionName = "1.0.$build"
     }
-    signingConfigs {
-        // A fixed debug key, so that each new APK installs over the last one and keeps your settings.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
+    // The real key lives in a GitHub secret, never in this repo. Without it, a throwaway key is used.
+    val key = System.getenv("SIGNING_KEY_FILE")?.let(::file)?.takeIf { it.length() > 0 }
+    if (key != null) signingConfigs.create("personal") {
+        storeFile = key
+        storePassword = "android"
+        keyAlias = "launcher"
+        keyPassword = "android"
     }
     buildTypes {
-        release { signingConfig = signingConfigs.getByName("debug") }
+        release { signingConfig = signingConfigs.getByName(if (key != null) "personal" else "debug") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

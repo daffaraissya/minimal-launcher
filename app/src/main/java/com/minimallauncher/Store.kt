@@ -27,7 +27,7 @@ data class Saved(
     val centered: Boolean = false,
     val showClock: Boolean = true,
     val clock24: Boolean = true,
-    val doubleTapLock: Boolean = true,
+    val favorites: List<Contact> = emptyList(),
     val sources: List<Source> = defaultSources,
     val opens: Map<Long, Map<String, Int>> = emptyMap(),
 )
@@ -69,7 +69,9 @@ class Store(private val context: Context) {
         put("centered", s.centered)
         put("showClock", s.showClock)
         put("clock24", s.clock24)
-        put("doubleTapLock", s.doubleTapLock)
+        put("favorites", JSONArray().apply {
+            s.favorites.forEach { put(JSONObject().put("name", it.name).put("number", it.number)) }
+        })
         put("sources", JSONArray().apply {
             s.sources.forEach { put(JSONObject().put("name", it.name).put("url", it.url).putOpt("feed", it.feed)) }
         })
@@ -98,7 +100,9 @@ class Store(private val context: Context) {
         centered = o.optBoolean("centered"),
         showClock = o.optBoolean("showClock", true),
         clock24 = o.optBoolean("clock24", true),
-        doubleTapLock = o.optBoolean("doubleTapLock", true),
+        favorites = o.optJSONArray("favorites")?.let { a ->
+            (0 until a.length()).map { i -> a.getJSONObject(i).let { Contact(it.getString("name"), it.getString("number")) } }
+        }.orEmpty(),
         sources = o.optJSONArray("sources")?.let { a ->
             (0 until a.length()).map { i ->
                 a.getJSONObject(i).let { Source(it.getString("name"), it.getString("url"), it.optString("feed").ifEmpty { null }) }

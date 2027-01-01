@@ -1,12 +1,9 @@
 package com.minimallauncher
 
-import android.Manifest
 import android.app.TimePickerDialog
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
+import android.provider.ContactsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,13 +43,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 
 /** A menu that slides over whatever is open. */
 sealed interface Sheet {
     data class Block(val app: App) : Sheet
     data object Contacts : Sheet
-    data object LockHelp : Sheet
     data class EditSource(val source: Source) : Sheet
     data object AddSource : Sheet
 }
@@ -180,9 +175,6 @@ private fun SettingsScreen(vm: Launcher, s: Saved, screen: Screen, isDefault: Bo
                     Line("Alignment", if (s.centered) "Center" else "Left") { vm.update { it.copy(centered = !it.centered) } }
                     Line("Clock", onOff(s.showClock)) { vm.update { it.copy(showClock = !it.showClock) } }
                     Line("Clock format", if (s.clock24) "24h" else "12h") { vm.update { it.copy(clock24 = !it.clock24) } }
-                    if (LockService.supported) {
-                        Line("Double tap to lock", onOff(s.doubleTapLock)) { vm.update { it.copy(doubleTapLock = !it.doubleTapLock) } }
-                    }
                     Spacer(Modifier.height(18.dp))
                     Line(if (isDefault) "Default home app" else "Set as default home", if (isDefault) "Yes" else "", onClick = askDefault)
                 }
@@ -248,22 +240,9 @@ private fun onOff(on: Boolean) = if (on) "On" else "Off"
 
 @Composable
 private fun SheetContent(vm: Launcher, s: Saved, sheet: Sheet, close: () -> Unit) {
-    val context = LocalContext.current
     when (sheet) {
         is Sheet.Block -> BlockSheet(vm, s, sheet.app, close)
-        Sheet.Contacts -> ContactsSheet(vm, close)
-        Sheet.LockHelp -> SheetFrame("Turn on double tap to lock", close) {
-            T("Android needs your permission once. Open Accessibility, find Minimal Launcher, and switch it on. It can only turn the screen off.", 17, color = Gray)
-            if (Build.VERSION.SDK_INT >= 33) {
-                T("If the switch is gray: open App info, tap the three dots, choose Allow restricted settings, then try again.", 17, Modifier.padding(top = 10.dp), Gray)
-            }
-            Line("Open Accessibility") { close(); vm.start(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), "Open Accessibility in your phone's Settings") }
-            Line("Open App info") {
-                close()
-                vm.start(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)), "Open App info in your phone's Settings")
-            }
-            Line("Don't use double tap") { vm.update { it.copy(doubleTapLock = false) }; close() }
-        }
+        Sheet.Contacts -> ContactsSheet(vm, s, close)
         is Sheet.EditSource -> SourceSheet(vm, s, sheet.source, close)
         Sheet.AddSource -> SourceSheet(vm, s, null, close)
     }
@@ -319,26 +298,31 @@ private fun BlockSheet(vm: Launcher, s: Saved, app: App, close: () -> Unit) {
 }
 
 @Composable
-private fun ContactsSheet(vm: Launcher, close: () -> Unit) {
-    val context = LocalContext.current
-    var allowed by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED)
+private fun ContactsSheet(vm: Launcher, s: Saved, close: () -> Unit) {
+    var removing by remember { mutableStateOf(false) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.data?.let(vm::addFavorite)
     }
-    var contacts by remember { mutableStateOf<List<Contact>?>(null) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-    LaunchedEffect(allowed) { if (allowed) contacts = vm.favoriteContacts() }
-    SheetFrame("Favorite contacts", close) {
-        val list = contacts
-        when {
-            !allowed -> {
-                T("Allow contacts to see the people you starred in your phone's contact list.", 17, color = Gray)
-                Line("Allow contacts") { ask.launch(Manifest.permission.READ_CONTACTS) }
+    SheetFrame(if (removing) "Remove a favorite" else "Favorite contacts", close) {
+        if (s.favorites.isEmpty()) T("Add the people you call most.", 17, color = Gray)
+        s.favorites.forEach { c ->
+            Line(c.name, c.number) {
+                if (removing) {
+                    vm.update { it.copy(favorites = it.favorites - c) }
+                    removing = s.favorites.size > 1
+                } else {
+                    close()
+                    vm.start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.number, null)), "No phone app found")
+                }
             }
-            list == null -> Unit
-            list.isEmpty() -> T("No favorites yet. Star someone in your Contacts app and they appear here.", 17, color = Gray)
-            else -> list.take(20).forEach { c ->
-                Line(c.name, c.number) { close(); vm.start(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", c.number, null)), "No phone app found") }
+        }
+        if (removing) {
+            Line("Done", color = Gray) { removing = false }
+        } else {
+            Line("Add a contact", color = Gray) {
+                runCatching { pick.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
             }
+            if (s.favorites.isNotEmpty()) Line("Remove a contact", color = Gray) { removing = true }
         }
     }
 }

@@ -15,8 +15,19 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+      - name: Load the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: printf '%s' "$SIGNING_KEY" | base64 --decode --ignore-garbage > "$RUNNER_TEMP/launcher.p12"
       - name: Test and build
+        env:
+          SIGNING_KEY_FILE: ${{ runner.temp }}/launcher.p12
         run: ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+      - name: Show permissions and signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging app/build/outputs/apk/release/app-release.apk | grep -E "^package|permission|[sS]dkVersion"
+          "$tools/apksigner" verify --print-certs -v app/build/outputs/apk/release/app-release.apk | grep -E "Verif|DN|SHA-256"
       - name: Name the APK
         run: cp app/build/outputs/apk/release/app-release.apk minimal-launcher.apk
       - uses: actions/upload-artifact@v7
