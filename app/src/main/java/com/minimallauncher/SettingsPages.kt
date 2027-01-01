@@ -177,6 +177,9 @@ private fun SettingsScreen(vm: Launcher, s: Saved, screen: Screen, isDefault: Bo
                     Line("Clock format", if (s.clock24) "24h" else "12h") { vm.update { it.copy(clock24 = !it.clock24) } }
                     Spacer(Modifier.height(18.dp))
                     Line(if (isDefault) "Default home app" else "Set as default home", if (isDefault) "Yes" else "", onClick = askDefault)
+                    Line(if (vm.newVersion != null) "Get the update" else "Check for updates", vm.updateStatus) {
+                        if (vm.newVersion != null) vm.getUpdate() else vm.checkForUpdate(force = true)
+                    }
                 }
             }
         }
@@ -301,7 +304,6 @@ private fun BlockSheet(vm: Launcher, s: Saved, app: App, close: () -> Unit) {
 private fun ContactsSheet(vm: Launcher, s: Saved, close: () -> Unit) {
     var removing by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        android.util.Log.i("addFav", "result ${result.resultCode} ${result.data}")
         result.data?.data?.let(vm::addFavorite)
     }
     SheetFrame(if (removing) "Remove a favorite" else "Favorite contacts", close) {

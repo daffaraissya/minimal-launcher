@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.compose.runtime.getValue
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -66,6 +68,12 @@ class Launcher(application: Application) : AndroidViewModel(application) {
     val newsStatus = mutableStateMapOf<String, String>()
 
     private var dialer: String? = null
+
+    /** The tag of a newer release, when there is one. */
+    var newVersion by mutableStateOf<String?>(null); private set
+    var updateStatus by mutableStateOf(""); private set
+    private var lastCheck = 0L
+    private val installed = PackageInfoCompat.getLongVersionCode(application.packageManager.getPackageInfo(application.packageName, 0))
 
     init {
         viewModelScope.launch {
@@ -208,7 +216,7 @@ class Launcher(application: Application) : AndroidViewModel(application) {
                     context.contentResolver.query(chosen, columns, null, null, null)?.use { c ->
                         if (c.moveToFirst()) Contact(c.getString(0).orEmpty(), c.getString(1).orEmpty()) else null
                     }
-                }.onFailure { android.util.Log.e("addFav", "$chosen", it) }.getOrNull()
+                }.getOrNull()
             }
             if (contact == null || contact.number.isEmpty()) {
                 Toast.makeText(context, "Couldn't add that contact", Toast.LENGTH_SHORT).show()
@@ -217,6 +225,30 @@ class Launcher(application: Application) : AndroidViewModel(application) {
             }
         }
     }
+
+    // Updates
+
+    fun checkForUpdate(force: Boolean = false) {
+        val time = SystemClock.elapsedRealtime()
+        if (!force && lastCheck != 0L && time - lastCheck < 12 * 3600_000L) return
+        lastCheck = time
+        updateStatus = "Checking"
+        viewModelScope.launch {
+            val tag = withContext(Dispatchers.IO) {
+                get(Updates.LATEST, "application/vnd.github+json")?.let { runCatching { JSONObject(it).getString("tag_name") }.getOrNull() }
+            }
+            val build = tag?.let(Updates::build)
+            newVersion = tag.takeIf { build != null && build > installed }
+            updateStatus = when {
+                build == null -> "Couldn't check"
+                newVersion != null -> "Ready to install"
+                else -> "Up to date"
+            }
+        }
+    }
+
+    /** The browser downloads the new version and Android asks before installing it over this one. */
+    fun getUpdate() { newVersion?.let { openLink(Updates.download(it)) } }
 
     // News
 
@@ -270,13 +302,13 @@ class Launcher(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun get(address: String): String? = runCatching {
+    private fun get(address: String, accept: String = FEEDS): String? = runCatching {
         val c = URL(address).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 8000
             c.readTimeout = 10000
             c.setRequestProperty("User-Agent", "MinimalLauncher/1.0 (personal RSS reader)")
-            c.setRequestProperty("Accept", "application/rss+xml, application/atom+xml, application/xml, text/html;q=0.8")
+            c.setRequestProperty("Accept", accept)
             if (c.responseCode != 200) return null
             val bytes = c.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
@@ -313,5 +345,8 @@ class Launcher(application: Application) : AndroidViewModel(application) {
         }
     }.getOrNull()
 
-    companion object { const val FAILED = "Couldn't load" }
+    companion object {
+        const val FAILED = "Couldn't load"
+        private const val FEEDS = "application/rss+xml, application/atom+xml, application/xml, text/html;q=0.8"
+    }
 }

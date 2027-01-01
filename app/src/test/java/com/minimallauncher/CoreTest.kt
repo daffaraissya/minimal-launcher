@@ -67,6 +67,12 @@ class CoreTest {
         assertEquals("https://a.id/feed/", Feed.discover(html, "https://a.id/x"))
     }
 
+    @Test fun readsReleaseTags() {
+        assertEquals(12L, Updates.build("v1.0.12"))
+        assertNull(Updates.build("v2.0-beta"))
+        assertTrue(Updates.download("v1.0.12").endsWith("/v1.0.12/minimal-launcher.apk"))
+    }
+
     @Test fun tidiesAddresses() {
         assertEquals("https://mojok.co", Feed.tidyAddress(" mojok.co "))
         assertEquals("https://a.id/x", Feed.tidyAddress("http://a.id/x"))

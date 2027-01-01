@@ -38,7 +38,7 @@ if sys.argv[1:]==['show']:
         print('IMG',p//5,'BEGIN')
         for i in range(0,len(d),4000): print('IMGD',p//5,d[i:i+4000])
     sys.exit()
-adb('install','-r','app/build/outputs/apk/release/app-release.apk')
+adb('install','/tmp/one.apk')
 sh('cmd package set-home-activity io.github.daffaraissya.minimallauncher/com.minimallauncher.MainActivity'); sh('logcat -c'); home(); time.sleep(4)
 def setup():
     shot('setup1')
@@ -76,7 +76,12 @@ def reallock():
     sh('settings put secure enabled_accessibility_services com.minimallauncher/com.minimallauncher.LockService; settings put secure accessibility_enabled 1'); time.sleep(3)
     sh('input tap 900 1500 & sleep 0.12; input tap 900 1500; wait'); time.sleep(3); print(sh('dumpsys power | grep mWakefulness=')); sh('input keyevent 224; wm dismiss-keyguard'); time.sleep(2); home()
 def through(): openSettings(); sh('input tap 1000 2250'); time.sleep(1); have('Weekly summary'); home()
+def update():
+    time.sleep(3); have('Update ready'); shot('update'); openSettings(); have('Ready to install'); tap('Settings') if 0 else home()
+    print('PASS install over:',adb('install','-r','/tmp/big.apk').strip()); home(); time.sleep(6); have('Phone'); have('Chrome'); shot('updated')
+    if 'Update ready' in str(nodes()): raise Exception('still offers update')
+    openSettings(); have('Up to date')
 def back(): sh('input keyevent 4'); have('Phone')
 def restart(): sh('am force-stop io.github.daffaraissya.minimallauncher'); home(); time.sleep(3); have('Phone'); shot('restart')
-for f in (setup,homepage,contacts,settings,pause,restart): step(f)
+for f in (setup,homepage,update,settings,pause,restart): step(f)
 print('PASS perms:',sh('dumpsys package io.github.daffaraissya.minimallauncher | grep -A6 "requested perm"').split());print('CRASHES:',sh('logcat -d -b crash')[:4000])

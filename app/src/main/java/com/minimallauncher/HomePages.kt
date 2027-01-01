@@ -101,6 +101,7 @@ private fun HomePage(vm: Launcher, s: Saved, show: (Sheet) -> Unit) {
     ) {
         if (s.showClock) T(vm.now.format(pattern(if (s.clock24) "HH:mm" else "h:mm")), 88, maxLines = 1)
         T(vm.now.format(pattern("EEEE d MMMM")), 19, color = Gray)
+        if (vm.newVersion != null) T("Update ready", 15, Modifier.clickable { vm.getUpdate() }.padding(vertical = 10.dp))
         val home = s.home.mapNotNull(vm::app)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp)) {
             val row = min(64.dp, maxHeight / home.size.coerceAtLeast(1))
