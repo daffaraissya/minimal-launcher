@@ -301,6 +301,7 @@ private fun BlockSheet(vm: Launcher, s: Saved, app: App, close: () -> Unit) {
 private fun ContactsSheet(vm: Launcher, s: Saved, close: () -> Unit) {
     var removing by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        android.util.Log.i("addFav", "result ${result.resultCode} ${result.data}")
         result.data?.data?.let(vm::addFavorite)
     }
     SheetFrame(if (removing) "Remove a favorite" else "Favorite contacts", close) {
