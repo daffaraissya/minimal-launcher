@@ -208,7 +208,7 @@ class Launcher(application: Application) : AndroidViewModel(application) {
                     context.contentResolver.query(chosen, columns, null, null, null)?.use { c ->
                         if (c.moveToFirst()) Contact(c.getString(0).orEmpty(), c.getString(1).orEmpty()) else null
                     }
-                }.getOrNull()
+                }.onFailure { android.util.Log.e("addFav", "$chosen", it) }.getOrNull()
             }
             if (contact == null || contact.number.isEmpty()) {
                 Toast.makeText(context, "Couldn't add that contact", Toast.LENGTH_SHORT).show()

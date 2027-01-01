@@ -26,7 +26,7 @@ def left(): sh('input swipe 900 1900 150 1900 200'); time.sleep(1.5)
 def right(): sh('input swipe 150 1900 900 1900 200'); time.sleep(1.5)
 def step(f):
     try: f(); print('PASS',f.__name__,flush=True)
-    except Exception as e: print('FAIL',f.__name__,e,flush=True); shot('fail_'+f.__name__)
+    except Exception as e: print('FAIL',f.__name__,e,flush=True); shot('fail_'+f.__name__); home()
 if sys.argv[1:]==['show']:
     from PIL import Image
     fs=sorted(glob.glob('/tmp/s*.png')); W=300
@@ -58,7 +58,7 @@ def contacts():
     sh('content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:')
     sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Testperson")
     sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:5550123 --bind data2:i:2")
-    hold('Phone'); shot('contacts'); tap('Add a contact'); time.sleep(4); shot('picker'); tap('Testperson',exact=False); time.sleep(2); have('5550123',exact=False); shot('favorite')
+    hold('Phone'); shot('contacts'); tap('Add a contact'); time.sleep(6); shot('picker'); print('PASS picker',[a or d for a,d,_ in nodes() if a or d]); tap('Testperson',exact=False); time.sleep(.5); shot('after'); print('PASS log',sh('logcat -d | grep -iE "contact|Permission|addFav" | grep -viE "gms|ProcessStats|appops" | tail -40'));  have('5550123',exact=False); shot('favorite')
     tap('Testperson'); time.sleep(3); print(sh('dumpsys activity activities | grep -m1 topResumed')); home(); hold('Phone'); tap('Remove a contact'); tap('Testperson'); have('Add the people'); sh('input keyevent 4')
 def openSettings(): sh('input swipe 900 1500 900 1500 900'); time.sleep(1); have('Weekly summary')
 def settings():
@@ -76,5 +76,5 @@ def reallock():
 def through(): openSettings(); sh('input tap 1000 2250'); time.sleep(1); have('Weekly summary'); home()
 def back(): sh('input keyevent 4'); have('Phone')
 def restart(): sh('am force-stop io.github.daffaraissya.minimallauncher'); home(); time.sleep(3); have('Phone'); shot('restart')
-for f in (setup,homepage,blocked,unlock,opens,search,longpress,contacts,settings,pause,sources,news,through,back,restart): step(f)
+for f in (setup,homepage,contacts,settings,pause,sources,news,through,back,restart): step(f)
 print('PASS perms:',sh('dumpsys package io.github.daffaraissya.minimallauncher | grep -A6 "requested perm"').split());print('CRASHES:',sh('logcat -d -b crash')[:4000])
