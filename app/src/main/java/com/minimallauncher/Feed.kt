@@ -51,7 +51,7 @@ object Feed {
     fun googleNews(url: String): String {
         val u = runCatching { URI(url) }.getOrNull()
         val host = u?.host.orEmpty().removePrefix("www.")
-        val q = URLEncoder.encode("site:$host when:7d", "UTF-8")
+        val q = URLEncoder.encode("site:$host when:30d", "UTF-8")
         return "https://news.google.com/rss/search?q=$q&hl=id&gl=ID&ceid=ID:id"
     }
 

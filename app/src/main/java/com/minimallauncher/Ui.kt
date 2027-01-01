@@ -4,6 +4,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -121,7 +123,7 @@ fun SheetFrame(title: String, onClose: () -> Unit, content: @Composable ColumnSc
                 .semantics { contentDescription = "Close menu" },
         )
         Column(
-            Modifier.fillMaxWidth().background(SheetColor).windowInsetsPadding(WindowInsets.navigationBars)
+            Modifier.fillMaxWidth().background(SheetColor).pointerInput(Unit) { detectTapGestures { } }.windowInsetsPadding(WindowInsets.navigationBars)
                 .verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp),
         ) {
             T(title, 24, Modifier.padding(bottom = 8.dp))

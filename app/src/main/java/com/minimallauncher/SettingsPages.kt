@@ -69,9 +69,14 @@ fun Root(vm: Launcher, isDefault: Boolean, askDefault: () -> Unit) {
             if (!s.setupDone) {
                 Setup(vm, s, isDefault, askDefault, show)
             } else {
-                Pages(vm, s, show)
-                vm.screens.lastOrNull()?.let { SettingsScreen(vm, s, it, isDefault, askDefault, show) }
-                vm.gate?.let { GateScreen(vm, s, it) }
+                // One at a time, so a tap can never reach a page underneath.
+                val gate = vm.gate
+                val screen = vm.screens.lastOrNull()
+                when {
+                    gate != null -> GateScreen(vm, s, gate)
+                    screen != null -> SettingsScreen(vm, s, screen, isDefault, askDefault, show)
+                    else -> Pages(vm, s, show)
+                }
             }
             sheet?.let { open ->
                 BackHandler { sheet = null }
