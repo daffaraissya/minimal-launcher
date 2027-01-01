@@ -95,9 +95,6 @@ private fun HomePage(vm: Launcher, s: Saved, show: (Sheet) -> Unit) {
             .combinedClickable(
                 quiet, indication = null, onLongClickLabel = "Settings", onClick = {},
                 onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); vm.screens.add(Screen.SETTINGS) },
-                onDoubleClick = if (s.doubleTapLock && LockService.supported) {
-                    { if (!LockService.lock()) show(Sheet.LockHelp) }
-                } else null,
             )
             .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp).padding(top = 24.dp, bottom = 16.dp),
         horizontalAlignment = side,

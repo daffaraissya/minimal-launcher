@@ -196,19 +196,26 @@ class Launcher(application: Application) : AndroidViewModel(application) {
         if (url.startsWith("http")) start(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "No browser found")
     }
 
-    suspend fun favoriteContacts(): List<Contact> = withContext(Dispatchers.IO) {
-        runCatching {
-            val phone = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+    /** Saves the one number the person chose. Android gives access to that entry only, so no permission is needed. */
+    fun addFavorite(chosen: Uri) {
+        viewModelScope.launch {
             val columns = arrayOf(
                 ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                 ContactsContract.CommonDataKinds.Phone.NUMBER,
             )
-            val list = ArrayList<Contact>()
-            context.contentResolver.query(phone, columns, "starred=1", null, columns[0])?.use { c ->
-                while (c.moveToNext()) list += Contact(c.getString(0).orEmpty(), c.getString(1).orEmpty())
+            val contact = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.query(chosen, columns, null, null, null)?.use { c ->
+                        if (c.moveToFirst()) Contact(c.getString(0).orEmpty(), c.getString(1).orEmpty()) else null
+                    }
+                }.getOrNull()
             }
-            list.filter { it.number.isNotEmpty() }.distinctBy { it.name to it.number.filter(Char::isDigit) }
-        }.getOrDefault(emptyList())
+            if (contact == null || contact.number.isEmpty()) {
+                Toast.makeText(context, "Couldn't add that contact", Toast.LENGTH_SHORT).show()
+            } else {
+                update { s -> s.copy(favorites = (s.favorites + contact).distinct()) }
+            }
+        }
     }
 
     // News

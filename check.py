@@ -39,7 +39,7 @@ if sys.argv[1:]==['show']:
         for i in range(0,len(d),4000): print('IMGD',p//5,d[i:i+4000])
     sys.exit()
 adb('install','-r','app/build/outputs/apk/release/app-release.apk')
-sh('cmd package set-home-activity com.minimallauncher/.MainActivity'); sh('logcat -c'); home(); time.sleep(4)
+sh('cmd package set-home-activity io.github.daffaraissya.minimallauncher/com.minimallauncher.MainActivity'); sh('logcat -c'); home(); time.sleep(4)
 def setup():
     shot('setup1')
     for a in ['Phone','Chrome','Maps','Camera','Contacts','Messages','Settings']:
@@ -54,7 +54,12 @@ def unlock(): tap('Chrome'); tap('Emergency unlock',exact=False); time.sleep(13)
 def opens(): tap('Settings'); time.sleep(2); print(sh('dumpsys activity activities | grep -m1 topResumed')); home(); shot('home_counts')
 def search(): right(); time.sleep(1); shot('search'); sh('input text cam'); time.sleep(1); shot('search_cam'); have('Camera'); home(); have('Phone')
 def longpress(): hold('Camera'); shot('menu'); tap('Custom'); shot('custom'); tap('From'); shot('timepicker'); sh('input keyevent 4'); time.sleep(1); tap('Save rule'); hold('Camera'); have('Remove block'); tap('Remove block')
-def contacts(): hold('Phone'); shot('contacts'); sh('input keyevent 4')
+def contacts():
+    sh('content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:')
+    sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Testperson")
+    sh("content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:1 --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:5550123 --bind data2:i:2")
+    hold('Phone'); shot('contacts'); tap('Add a contact'); time.sleep(4); shot('picker'); tap('Testperson',exact=False); time.sleep(2); have('5550123',exact=False); shot('favorite')
+    tap('Testperson'); time.sleep(3); print(sh('dumpsys activity activities | grep -m1 topResumed')); home(); hold('Phone'); tap('Remove a contact'); tap('Testperson'); have('Add the people'); sh('input keyevent 4')
 def openSettings(): sh('input swipe 900 1500 900 1500 900'); time.sleep(1); have('Weekly summary')
 def settings():
     openSettings(); shot('settings'); tap('Distracting apps'); tap('Camera',scroll=3); tap('Settings'); tap('Weekly summary'); shot('week'); home()
@@ -70,6 +75,6 @@ def reallock():
     sh('input tap 900 1500 & sleep 0.12; input tap 900 1500; wait'); time.sleep(3); print(sh('dumpsys power | grep mWakefulness=')); sh('input keyevent 224; wm dismiss-keyguard'); time.sleep(2); home()
 def through(): openSettings(); sh('input tap 1000 2250'); time.sleep(1); have('Weekly summary'); home()
 def back(): sh('input keyevent 4'); have('Phone')
-def restart(): sh('am force-stop com.minimallauncher'); home(); time.sleep(3); have('Phone'); shot('restart')
-for f in (setup,homepage,blocked,unlock,opens,search,longpress,contacts,settings,pause,sources,news,lock,reallock,through,back,restart): step(f)
-print('CRASHES:',sh('logcat -d -b crash')[:4000])
+def restart(): sh('am force-stop io.github.daffaraissya.minimallauncher'); home(); time.sleep(3); have('Phone'); shot('restart')
+for f in (setup,homepage,blocked,unlock,opens,search,longpress,contacts,settings,pause,sources,news,through,back,restart): step(f)
+print('PASS perms:',sh('dumpsys package io.github.daffaraissya.minimallauncher | grep -A6 "requested perm"').split());print('CRASHES:',sh('logcat -d -b crash')[:4000])
